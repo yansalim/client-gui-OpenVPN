@@ -1,3 +1,13 @@
+conector-vpn (0.1.1) unstable; urgency=medium
+
+  * Novos scripts scripts/permitir-sem-senha.sh e revogar-sem-senha.sh,
+    instalados em /usr/share/conector-vpn/scripts/: dispensam o prompt
+    de senha do polkit ao conectar, restrito à ação de iniciar o
+    OpenVPN e a um único usuário. Detectam automaticamente o backend
+    do polkit (.pkla no Ubuntu 22.04, regras .rules no 24.04+).
+
+ -- Yan Salim <yansalim@gmail.com>  Mon, 13 Jul 2026 11:53:56 -0300
+
 conector-vpn (0.1.0) unstable; urgency=medium
 
   * Versão inicial.

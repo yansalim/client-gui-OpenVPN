@@ -21,7 +21,7 @@ Substitui o fluxo antigo de script no terminal: você **arrasta (ou escolhe) o a
 ## Instalação
 
 ```bash
-sudo apt install ./conector-vpn_0.1.0_all.deb
+sudo apt install ./conector-vpn_0.1.1_all.deb
 ```
 
 O ícone **Conector VPN** aparece no menu de aplicativos. As dependências (`openvpn`, GTK4, libadwaita etc.) são resolvidas pelo `apt`.
@@ -40,7 +40,7 @@ O ícone **Conector VPN** aparece no menu de aplicativos. As dependências (`ope
 Em qualquer máquina com Docker (inclusive macOS):
 
 ```bash
-./build-deb.sh            # gera dist/conector-vpn_0.1.0_all.deb + lintian + teste de instalação
+./build-deb.sh            # gera dist/conector-vpn_0.1.1_all.deb + lintian + teste de instalação
 ```
 
 Diretamente num Ubuntu, sem Docker:
@@ -62,6 +62,31 @@ PYTHONPATH=src python3 -m conector_vpn.main --simulado   # GUI com um OpenVPN fa
 O modo `--simulado` usa `tests/fake_mgmt_server.py` no lugar do OpenVPN real e percorre o fluxo completo (credenciais → 2FA → conectado). `CONECTOR_VPN_CENARIO=crv1` (ou `auth_fail`, `private_key`, `cr_text`, `drop`) troca o cenário.
 
 Arquitetura, em resumo: a GUI escuta num socket unix em `$XDG_RUNTIME_DIR/conector-vpn/` e lança `pkexec openvpn --management-client …`; toda a conversa (credenciais, desafios 2FA, estado, log, desconexão via `signal SIGTERM`) passa pela interface de gerenciamento do OpenVPN — o mesmo mecanismo usado pelo NetworkManager e pelo OpenVPN GUI do Windows.
+
+## Conectar sem digitar a senha do sistema
+
+Por padrão, o polkit pede a senha a cada conexão (a carência de `auth_admin_keep`
+dura só ~5 minutos). Se você usa o Conector VPN sozinho na sua máquina e quer
+dispensar esse prompt, rode uma vez:
+
+```bash
+sudo /usr/share/conector-vpn/scripts/permitir-sem-senha.sh
+```
+
+Isso cria uma regra do polkit (o script detecta automaticamente o formato certo:
+`.pkla` no Ubuntu 22.04, `.rules` no 24.04+) que libera **só a ação de iniciar
+o OpenVPN por este app**, e **só para o seu usuário** — nenhuma outra operação
+de root no sistema é afetada. Para reverter:
+
+```bash
+sudo /usr/share/conector-vpn/scripts/revogar-sem-senha.sh
+```
+
+> **Trade-off de segurança:** o arquivo `.ovpn` já roda como root (diretivas
+> `up`/`script-security`); a senha do polkit é uma barreira extra contra um
+> perfil malicioso ou uma sessão comprometida. Ao dispensá-la, essa barreira
+> some. Numa máquina pessoal de uso único isso costuma ser um bom trade-off;
+> numa máquina compartilhada, avalie antes de habilitar.
 
 ## Checklist de aceitação (após instalar no Ubuntu)
 
