@@ -1,2 +1,84 @@
-# client-gui-OpenVPN
-a Debian client OpenvVPN GUI with 2FA support
+# Conector VPN
+
+Cliente gráfico OpenVPN com suporte a 2FA para Ubuntu (22.04+), empacotado como `.deb`.
+
+Substitui o fluxo antigo de script no terminal: você **arrasta (ou escolhe) o arquivo `.ovpn`**, digita **usuário e senha**, clica em **Entrar** e, se o servidor pedir, uma **janela flutuante de 2FA** aparece para o token.
+
+## Recursos
+
+- Interface nativa GTK4/libadwaita, em português.
+- Seleção de perfil por clique ou arrastar-e-soltar (`.ovpn`/`.conf`).
+- 2FA nos três formatos do OpenVPN:
+  - **Desafio estático** (`static-challenge` → resposta `SCRV1`);
+  - **Desafio dinâmico** (`AUTH_FAILED,CRV1:` → resposta `CRV1`);
+  - **CR_TEXT** (`AUTH_PENDING`, OpenVPN 2.5+ → `cr-response`);
+  - Servidores que esperam `senha+token` no mesmo campo também funcionam (digite tudo no campo Senha).
+- Status ao vivo (conectando, aguardando 2FA, conectado com IP e tráfego ↓/↑) e log do OpenVPN.
+- "Lembrar credenciais": usuário no arquivo de configuração, senha **criptografada no chaveiro do sistema** (GNOME Keyring, via libsecret).
+- O OpenVPN roda como root via **pkexec/polkit** (diálogo nativo do sistema, com carência de ~5 min para reconectar); a interface roda como usuário comum.
+- Sem risco de processo root órfão: o OpenVPN conecta no socket de gerenciamento da GUI (`--management-client`) e encerra sozinho se a GUI morrer.
+
+## Instalação
+
+```bash
+sudo apt install ./conector-vpn_0.1.0_all.deb
+```
+
+O ícone **Conector VPN** aparece no menu de aplicativos. As dependências (`openvpn`, GTK4, libadwaita etc.) são resolvidas pelo `apt`.
+
+## Como usar
+
+1. Abra o **Conector VPN**.
+2. Arraste seu arquivo `.ovpn` para a área indicada (ou clique nela para escolher).
+   - Perfis autocontidos (certificados inline) são copiados para `~/.config/conector-vpn/profiles/`; perfis que referenciam `ca`/`cert`/`key` externos são usados no local original.
+3. Digite usuário e senha; marque **Lembrar credenciais** se quiser.
+4. Clique em **Entrar**, confirme a autorização do sistema (polkit) e, quando o servidor pedir, digite o token na janela de 2FA.
+5. Para encerrar, clique em **Desconectar** (fechar a janela também desconecta, com confirmação).
+
+## Construir o .deb
+
+Em qualquer máquina com Docker (inclusive macOS):
+
+```bash
+./build-deb.sh            # gera dist/conector-vpn_0.1.0_all.deb + lintian + teste de instalação
+```
+
+Diretamente num Ubuntu, sem Docker:
+
+```bash
+sudo apt install debhelper devscripts
+dpkg-buildpackage -us -uc -b   # o .deb aparece no diretório pai
+```
+
+> Como funciona: um `.deb` é um arquivo `ar` com metadados (`debian/control`: nome, versão, dependências) e os arquivos a instalar (`debian/install`). O `debhelper` (`debian/rules` com `dh`) monta tudo; os caches de ícones/atalhos são atualizados por triggers do dpkg, sem scripts de pós-instalação.
+
+## Desenvolvimento
+
+```bash
+python3 -m unittest discover -s tests        # testes (núcleo puro, sem GTK — roda até no macOS)
+PYTHONPATH=src python3 -m conector_vpn.main --simulado   # GUI com um OpenVPN falso (sem root/VPN)
+```
+
+O modo `--simulado` usa `tests/fake_mgmt_server.py` no lugar do OpenVPN real e percorre o fluxo completo (credenciais → 2FA → conectado). `CONECTOR_VPN_CENARIO=crv1` (ou `auth_fail`, `private_key`, `cr_text`, `drop`) troca o cenário.
+
+Arquitetura, em resumo: a GUI escuta num socket unix em `$XDG_RUNTIME_DIR/conector-vpn/` e lança `pkexec openvpn --management-client …`; toda a conversa (credenciais, desafios 2FA, estado, log, desconexão via `signal SIGTERM`) passa pela interface de gerenciamento do OpenVPN — o mesmo mecanismo usado pelo NetworkManager e pelo OpenVPN GUI do Windows.
+
+## Checklist de aceitação (após instalar no Ubuntu)
+
+1. Ícone aparece no menu; app abre.
+2. Conectar com perfil real: diálogo polkit em pt-BR → janela 2FA → status "Conectado" com IP (`ip addr show tun0` confirma).
+3. Senha errada → mensagem de erro e formulário liberado; cancelar o 2FA → "Conexão cancelada".
+4. Desconectar → `pgrep -a openvpn` vazio. Matar a GUI com `kill -9` durante a conexão → o openvpn encerra sozinho.
+5. "Lembrar credenciais" → reabrir o app → senha preenchida (item visível no Seahorse); desmarcar → item removido.
+6. `sudo apt remove conector-vpn` limpa tudo.
+
+## Ressalvas conhecidas
+
+- **DNS**: o openvpn "puro" não aplica `dhcp-option DNS` no Ubuntu sem hooks do systemd-resolved (mesmo comportamento do script antigo). Se nomes internos não resolverem, adicione ao seu `.ovpn`: `script-security 2`, `up /etc/openvpn/update-resolv-conf`, `down /etc/openvpn/update-resolv-conf` (pacote `openvpn-systemd-resolved` é uma alternativa).
+- **O `.ovpn` roda como root**: diretivas `up`/`script-security` do arquivo são executadas com privilégio — use apenas perfis de fonte confiável (mesmo modelo de confiança do `sudo openvpn`).
+- **Senhas muito longas + desafio estático**: o OpenVPN 2.5 tem buffer de 128 bytes para o campo de senha; a resposta `SCRV1` (base64) pode estourá-lo com senhas grandes. O OpenVPN 2.6 (Ubuntu 24.04) não tem esse limite.
+- Sem ícone de bandeja no v1 (o GNOME exige extensão para tray). Multi-perfil e tradução (gettext) ficam para versões futuras.
+
+## Licença
+
+[MIT](LICENSE)

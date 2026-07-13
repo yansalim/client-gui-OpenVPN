@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3584e4"/>
+      <stop offset="1" stop-color="#1a5fb4"/>
+    </linearGradient>
+  </defs>
+  <!-- escudo -->
+  <path d="M64 10 L110 27 v33 c0 29 -19 49 -46 58 C37 109 18 89 18 60 V27 Z"
+        fill="url(#shield)" stroke="#1a5fb4" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M64 18 L102 32 v28 c0 24 -16 41 -38 49 V18 Z" fill="#ffffff" opacity="0.08"/>
+  <!-- fechadura -->
+  <circle cx="64" cy="55" r="13" fill="#ffffff"/>
+  <path d="M58 62 h12 l5 26 H53 Z" fill="#ffffff"/>
+</svg>

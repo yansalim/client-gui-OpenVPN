@@ -1,0 +1,5 @@
+bin/conector-vpn usr/bin
+src/conector_vpn usr/share/conector-vpn
+data/io.github.yansalim.ConectorVPN.desktop usr/share/applications
+data/io.github.yansalim.ConectorVPN.policy usr/share/polkit-1/actions
+data/icons/io.github.yansalim.ConectorVPN.svg usr/share/icons/hicolor/scalable/apps

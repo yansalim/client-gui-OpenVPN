@@ -1,0 +1,11 @@
+conector-vpn (0.1.0) unstable; urgency=medium
+
+  * Versão inicial.
+  * Interface GTK4/libadwaita: seleção/arraste de perfil .ovpn,
+    usuário e senha, janela flutuante de 2FA.
+  * Suporte a desafio estático (SCRV1), dinâmico (CRV1) e CR_TEXT.
+  * OpenVPN executado via pkexec e controlado pela interface de
+    gerenciamento (socket unix, modo management-client).
+  * Senha opcionalmente guardada no chaveiro do sistema (libsecret).
+
+ -- Yan Salim <yansalim@gmail.com>  Mon, 13 Jul 2026 10:00:00 -0300

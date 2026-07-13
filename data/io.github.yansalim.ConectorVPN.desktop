@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Conector VPN
+Comment=Cliente OpenVPN com suporte a 2FA
+Comment[en]=OpenVPN client with 2FA support
+Exec=conector-vpn %f
+Icon=io.github.yansalim.ConectorVPN
+Terminal=false
+Categories=Network;
+MimeType=application/x-openvpn-profile;
+Keywords=VPN;OpenVPN;2FA;Token;
+StartupNotify=true

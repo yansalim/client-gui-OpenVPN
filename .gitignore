@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+dist/
+
+# resíduos de build do debhelper
+debian/.debhelper/
+debian/conector-vpn/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
