@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ConectorVPN.App.PassphraseWindow"
+        Title="Chave privada"
+        Width="340" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="16">
+        <TextBlock Name="PromptText" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+        <TextBox Name="PassphraseBox" PlaceholderText="Senha da chave" PasswordChar="●" KeyDown="OnKeyDown"/>
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0" Content="Cancelar" Click="OnCancel"/>
+            <Button Grid.Column="1" Content="Enviar" Click="OnSubmit" Classes="accent"/>
+        </Grid>
+    </StackPanel>
+</Window>

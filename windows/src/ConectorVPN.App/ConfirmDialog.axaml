@@ -1,0 +1,15 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ConectorVPN.App.ConfirmDialog"
+        Width="360" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="16">
+        <TextBlock Name="TitleText" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center"/>
+        <TextBlock Name="BodyText" TextWrapping="Wrap" HorizontalAlignment="Center"/>
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0" Content="Cancelar" Click="OnCancel"/>
+            <Button Grid.Column="1" Name="ConfirmButton" Click="OnConfirm" Classes="destructive"/>
+        </Grid>
+    </StackPanel>
+</Window>

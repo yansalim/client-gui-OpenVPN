@@ -1,165 +1,88 @@
-# Conector VPN
+# Conector VPN (Windows)
 
-Cliente gráfico OpenVPN com suporte a 2FA — para **Ubuntu 22.04+** (Python/GTK4, empacotado como `.deb`) e para **macOS 14+** (nativo em Swift/SwiftUI, nesta branch `macOS`). As duas versões seguem as mesmas premissas e o mesmo protocolo, mas são implementações independentes: não compartilham código, só arquitetura.
+Cliente gráfico OpenVPN com suporte a 2FA para **Windows 10/11** — nativo em C#/Avalonia (tema Fluent). Esta é a branch `windows` do projeto; a versão para Ubuntu (Python/GTK4, `.deb`) vive na [branch `main`](https://github.com/yansalim/client-gui-OpenVPN/tree/main) e a versão nativa para macOS (Swift/SwiftUI) na [branch `macOS`](https://github.com/yansalim/client-gui-OpenVPN/tree/macOS). As três seguem as mesmas premissas de arquitetura e o mesmo protocolo, mas são implementações independentes — não compartilham código.
 
-Substitui o fluxo antigo de script no terminal: você **seleciona (ou arrasta) o arquivo `.ovpn`**, digita **usuário e senha**, clica em **Entrar** e, se o servidor pedir, uma **janela flutuante de 2FA** aparece para o token.
+Você **seleciona (ou arrasta) o arquivo `.ovpn`**, digita **usuário e senha**, clica em **Entrar** e, se o servidor pedir, uma **janela flutuante de 2FA** aparece para o token.
 
 ## Recursos
 
-- Interface nativa GTK4/libadwaita, em português.
+- Interface nativa em C#/Avalonia (tema Fluent — visual convincente de app nativo do Windows).
 - Seleção de perfil por clique ou arrastar-e-soltar (`.ovpn`/`.conf`).
-- 2FA nos três formatos do OpenVPN:
+- 2FA nos três formatos do OpenVPN, numa janela própria flutuante:
   - **Desafio estático** (`static-challenge` → resposta `SCRV1`);
   - **Desafio dinâmico** (`AUTH_FAILED,CRV1:` → resposta `CRV1`);
   - **CR_TEXT** (`AUTH_PENDING`, OpenVPN 2.5+ → `cr-response`);
   - Servidores que esperam `senha+token` no mesmo campo também funcionam (digite tudo no campo Senha).
-- Status ao vivo (conectando, aguardando 2FA, conectado com IP e tráfego ↓/↑) e log do OpenVPN.
-- "Lembrar credenciais": usuário no arquivo de configuração, senha **criptografada no chaveiro do sistema** (GNOME Keyring, via libsecret).
-- O OpenVPN roda como root via **pkexec/polkit** (diálogo nativo do sistema, com carência de ~5 min para reconectar); a interface roda como usuário comum.
-- Sem risco de processo root órfão: o OpenVPN conecta no socket de gerenciamento da GUI (`--management-client`) e encerra sozinho se a GUI morrer.
+- Status ao vivo (conectando, aguardando 2FA, conectado com IP e tráfego ↓/↑) e log retrátil do OpenVPN.
+- "Lembrar credenciais": usuário em `%APPDATA%\ConectorVPN\config.json`, senha no **Windows Credential Manager** (via P/Invoke a `advapi32.dll`, sem dependência externa).
+- Privilégio elevado via **UAC** (User Account Control) — o diálogo nativo do Windows, equivalente ao `pkexec`/polkit (Linux) e ao `osascript` (macOS).
+- Sem risco de processo elevado órfão: o OpenVPN conecta no socket de gerenciamento da GUI (`--management-client`, socket unix — suportado nativamente no Windows 10 1803+) e encerra sozinho se o app cair ou for fechado.
 
 ## Instalação
 
-```bash
-sudo apt install ./conector-vpn_0.1.1_all.deb
-```
-
-O ícone **Conector VPN** aparece no menu de aplicativos. As dependências (`openvpn`, GTK4, libadwaita etc.) são resolvidas pelo `apt`.
+1. Baixe `ConectorVPN-windows-<versão>.zip` na [página de releases](https://github.com/yansalim/client-gui-OpenVPN/releases) (procure pela tag `windows-v*`) e extraia — só tem um arquivo, `ConectorVPN.App.exe` (é self-contained: não precisa instalar .NET separadamente).
+2. Instale o OpenVPN oficial (traz o driver TAP/Wintun necessário para a VPN funcionar no Windows): [openvpn.net/community-downloads](https://openvpn.net/community-downloads/). O app procura o executável em `C:\Program Files\OpenVPN\bin\openvpn.exe`.
+3. Dê duplo clique em `ConectorVPN.App.exe`. Como o executável não é assinado digitalmente (sem certificado de assinatura de código), o **SmartScreen do Windows** pode avisar "O Windows protegeu seu PC": clique em **Mais informações** → **Executar assim mesmo**. Isso só costuma acontecer na primeira execução.
 
 ## Como usar
 
 1. Abra o **Conector VPN**.
-2. Arraste seu arquivo `.ovpn` para a área indicada (ou clique nela para escolher).
-   - Perfis autocontidos (certificados inline) são copiados para `~/.config/conector-vpn/profiles/`; perfis que referenciam `ca`/`cert`/`key` externos são usados no local original.
-3. Digite usuário e senha; marque **Lembrar credenciais** se quiser.
-4. Clique em **Entrar**, confirme a autorização do sistema (polkit) e, quando o servidor pedir, digite o token na janela de 2FA.
-5. Para encerrar, clique em **Desconectar** (fechar a janela também desconecta, com confirmação).
+2. Arraste seu arquivo `.ovpn` para a área indicada (ou clique nela para escolher pelo seletor de arquivos).
+3. Digite usuário e senha; marque **Lembrar credenciais** se quiser (a senha fica no Credential Manager).
+4. Clique em **Entrar**. O Windows vai pedir autorização via **UAC** para o app poder rodar o OpenVPN com privilégio elevado. Quando o servidor pedir, uma janela separada aparece para o código 2FA.
+5. Para encerrar, clique em **Desconectar** (fechar a janela com a VPN ativa também desconecta, com confirmação).
 
-## Construir o .deb
+## Construir a partir do código
 
-Em qualquer máquina com Docker (inclusive macOS):
-
-```bash
-./build-deb.sh            # gera dist/conector-vpn_0.1.1_all.deb + lintian + teste de instalação
-```
-
-Diretamente num Ubuntu, sem Docker:
+O `.NET SDK` (9.0+) roda em qualquer sistema operacional, então dá pra compilar e gerar o `.exe` do Windows a partir de **qualquer máquina** (Windows, macOS ou Linux) — sem precisar de CI nem de uma máquina Windows para este passo:
 
 ```bash
-sudo apt install debhelper devscripts
-dpkg-buildpackage -us -uc -b   # o .deb aparece no diretório pai
+cd windows
+./Scripts/publish-windows.sh   # gera dist/ConectorVPN-windows-<versão>.zip (~40 MB)
 ```
 
-> Como funciona: um `.deb` é um arquivo `ar` com metadados (`debian/control`: nome, versão, dependências) e os arquivos a instalar (`debian/install`). O `debhelper` (`debian/rules` com `dh`) monta tudo; os caches de ícones/atalhos são atualizados por triggers do dpkg, sem scripts de pós-instalação.
+O script roda `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true`, produzindo um único `.exe` autocontido (inclui o runtime do .NET — não precisa instalar nada além do próprio app), e empacota num `.zip`.
+
+> **Limite aceito:** o build é self-contained comum (JIT), não Native AOT — o compilador/linker do Native AOT para Windows não roda de forma confiável fora do Windows. Isso deixa o `.exe` maior (~100 MB descompactado) e um pouco mais lento para abrir da primeira vez do que um build AOT seria; funcionalmente é o mesmo app. Um build AOT otimizado fica como melhoria futura, via GitHub Actions com runner Windows.
 
 ## Desenvolvimento
 
 ```bash
-python3 -m unittest discover -s tests        # testes (núcleo puro, sem GTK — roda até no macOS)
-PYTHONPATH=src python3 -m conector_vpn.main --simulado   # GUI com um OpenVPN falso (sem root/VPN)
+cd windows
+dotnet test                                          # 54 testes: núcleo puro + integração real
+                                                       # contra tests/fake_mgmt_server.py
+dotnet run --project src/ConectorVPN.App -- --simulado   # app de verdade, com um OpenVPN falso (sem elevação/VPN)
 ```
 
-O modo `--simulado` usa `tests/fake_mgmt_server.py` no lugar do OpenVPN real e percorre o fluxo completo (credenciais → 2FA → conectado). `CONECTOR_VPN_CENARIO=crv1` (ou `auth_fail`, `private_key`, `cr_text`, `drop`) troca o cenário.
+O modo `--simulado` reaproveita **o mesmo** `tests/fake_mgmt_server.py` usado pelas versões Linux/macOS (script Python que fala o protocolo de gerenciamento por socket — ele não sabe nem importa em que linguagem está o cliente do outro lado). `CONECTOR_VPN_CENARIO=crv1` (ou `auth_fail`, `private_key`, `cr_text`, `drop`) troca o cenário.
 
-Arquitetura, em resumo: a GUI escuta num socket unix em `$XDG_RUNTIME_DIR/conector-vpn/` e lança `pkexec openvpn --management-client …`; toda a conversa (credenciais, desafios 2FA, estado, log, desconexão via `signal SIGTERM`) passa pela interface de gerenciamento do OpenVPN — o mesmo mecanismo usado pelo NetworkManager e pelo OpenVPN GUI do Windows.
+Arquitetura, em resumo: `windows/src/ConectorVPN.Core/` é o núcleo puro (protocolo, perfis, config, Credential Manager, elevação via UAC) — testável por `dotnet test` sem nenhuma dependência de UI, inclusive fora do Windows. `windows/src/ConectorVPN.App/` é a camada Avalonia (`AppModel` observa o `VpnManager` e faz o marshalling de eventos das threads de fundo para a UI thread via `Dispatcher.UIThread.Post`, o mesmo papel que `GLib.idle_add` cumpre na versão GTK e `Task { @MainActor in }` na versão Swift).
 
-## Conectar sem digitar a senha do sistema
+Uma vantagem técnica do Windows sobre o macOS nesse desenho: a elevação via UAC devolve uma exceção clara e imediata (`Win32Exception`, código 1223) se o usuário cancelar o prompt — não precisa inferir a partir de texto de erro como no `osascript`.
 
-Por padrão, o polkit pede a senha a cada conexão (a carência de `auth_admin_keep`
-dura só ~5 minutos). Se você usa o Conector VPN sozinho na sua máquina e quer
-dispensar esse prompt, rode uma vez:
+## Checklist de aceitação
 
-```bash
-sudo /usr/share/conector-vpn/scripts/permitir-sem-senha.sh
-```
-
-Isso cria uma regra do polkit (o script detecta automaticamente o formato certo:
-`.pkla` no Ubuntu 22.04, `.rules` no 24.04+) que libera **só a ação de iniciar
-o OpenVPN por este app**, e **só para o seu usuário** — nenhuma outra operação
-de root no sistema é afetada. Para reverter:
-
-```bash
-sudo /usr/share/conector-vpn/scripts/revogar-sem-senha.sh
-```
-
-> **Trade-off de segurança:** o arquivo `.ovpn` já roda como root (diretivas
-> `up`/`script-security`); a senha do polkit é uma barreira extra contra um
-> perfil malicioso ou uma sessão comprometida. Ao dispensá-la, essa barreira
-> some. Numa máquina pessoal de uso único isso costuma ser um bom trade-off;
-> numa máquina compartilhada, avalie antes de habilitar.
-
-## Checklist de aceitação (após instalar no Ubuntu)
-
-1. Ícone aparece no menu; app abre.
-2. Conectar com perfil real: diálogo polkit em pt-BR → janela 2FA → status "Conectado" com IP (`ip addr show tun0` confirma).
-3. Senha errada → mensagem de erro e formulário liberado; cancelar o 2FA → "Conexão cancelada".
-4. Desconectar → `pgrep -a openvpn` vazio. Matar a GUI com `kill -9` durante a conexão → o openvpn encerra sozinho.
-5. "Lembrar credenciais" → reabrir o app → senha preenchida (item visível no Seahorse); desmarcar → item removido.
-6. `sudo apt remove conector-vpn` limpa tudo.
+1. `.exe` abre (contornando o aviso do SmartScreen na primeira vez).
+2. Conectar com perfil real: diálogo do UAC → janela de 2FA → status "Conectado" com IP.
+3. Senha errada → mensagem de erro e formulário liberado; cancelar o 2FA → volta ao formulário.
+4. Desconectar → nenhum processo `openvpn.exe` restante (Gerenciador de Tarefas). Forçar o fechamento do app com a VPN ativa → o OpenVPN encerra sozinho (sem processo elevado órfão).
+5. "Lembrar credenciais" → reabrir o app → senha preenchida (item visível no Gerenciador de Credenciais do Windows); desmarcar e reconectar → item removido.
 
 ## Ressalvas conhecidas
 
-- **DNS**: o openvpn "puro" não aplica `dhcp-option DNS` no Ubuntu sem hooks do systemd-resolved (mesmo comportamento do script antigo). Se nomes internos não resolverem, adicione ao seu `.ovpn`: `script-security 2`, `up /etc/openvpn/update-resolv-conf`, `down /etc/openvpn/update-resolv-conf` (pacote `openvpn-systemd-resolved` é uma alternativa).
-- **O `.ovpn` roda como root**: diretivas `up`/`script-security` do arquivo são executadas com privilégio — use apenas perfis de fonte confiável (mesmo modelo de confiança do `sudo openvpn`).
-- **Senhas muito longas + desafio estático**: o OpenVPN 2.5 tem buffer de 128 bytes para o campo de senha; a resposta `SCRV1` (base64) pode estourá-lo com senhas grandes. O OpenVPN 2.6 (Ubuntu 24.04) não tem esse limite.
-- Sem ícone de bandeja no v1 (o GNOME exige extensão para tray). Multi-perfil e tradução (gettext) ficam para versões futuras.
+- **Pede autorização (UAC) a cada conexão**: não há assinatura de código nem um serviço elevado instalado, então não existe (ainda) um equivalente ao `permitir-sem-senha.sh` do Linux nesta versão.
+- **Sem assinatura digital**: o SmartScreen avisa na primeira execução — instruções acima para contornar.
+- **Driver TAP/Wintun** vem do instalador oficial do OpenVPN — nunca instalado automaticamente pelo app.
+- O OpenVPN "puro" não aplica automaticamente o DNS enviado pelo servidor (sem hooks adicionais) — mesma ressalva das outras versões.
 
 ---
 
-# macOS (nativo, Swift/SwiftUI)
+# Ubuntu / Linux (Python + GTK4) e macOS (Swift/SwiftUI)
 
-Versão 100% nativa: binário Swift compilado, interface SwiftUI genuína (widgets Cocoa de verdade, não um toolkit embutido) — o `.app` final fica em torno de 1–2 MB, sem runtime de nenhuma linguagem embarcado. Segue as mesmas premissas da versão Linux (protocolo de gerenciamento do OpenVPN, topologia GUI-escuta/OpenVPN-conecta para nunca deixar processo root órfão, 2FA nos três formatos), mas com um upgrade real sobre o Linux: o SwiftUI tem suporte nativo a arrastar-e-soltar, então essa funcionalidade funciona plenamente aqui.
+As outras duas versões vivem normalmente nas branches [`main`](https://github.com/yansalim/client-gui-OpenVPN) (Linux) e [`macOS`](https://github.com/yansalim/client-gui-OpenVPN/tree/macOS); o código de ambas também está presente nesta branch (herdado da `main`), para referência.
 
-## Recursos (macOS)
-
-- Interface SwiftUI nativa (widgets Cocoa reais — não é um toolkit portado).
-- Seleção de perfil por clique ou arrastar-e-soltar (`.ovpn`/`.conf`), com suporte nativo do SwiftUI (`.onDrop`).
-- Mesmos três formatos de 2FA da versão Linux (SCRV1, CRV1, CR_TEXT) numa janela própria flutuante.
-- Status ao vivo, log retrátil, confirmação ao fechar com VPN conectada.
-- "Lembrar credenciais": usuário em `~/Library/Application Support/ConectorVPN/config.json`, senha no **Keychain** nativo (`Security.framework`, sem dependência externa).
-- OpenVPN via **Homebrew** (`brew install openvpn`), nunca embutido no app nem instalado automaticamente.
-- Privilégio root via `osascript ... with administrator privileges` (o diálogo nativo do macOS — Touch ID/senha), equivalente ao `pkexec` do Linux.
-
-## Instalação (macOS)
-
-1. Baixe `ConectorVPN-<versão>.dmg`, monte-o e arraste **Conector VPN.app** para `/Applications`.
-2. Instale o OpenVPN, se ainda não tiver: `brew install openvpn`.
-3. Na primeira abertura, o Gatekeeper vai avisar "desenvolvedor não identificado" (o app é assinado só localmente/ad-hoc — sem conta Apple Developer paga). Clique com o **botão direito → Abrir** uma vez; das próximas vezes abre normalmente.
-
-## Como usar (macOS)
-
-Igual ao Linux: escolher/arrastar o `.ovpn`, usuário e senha, **Entrar**, autorizar no diálogo do sistema, responder o 2FA na janela flutuante quando pedido, **Desconectar** para encerrar.
-
-## Construir (macOS)
-
-Requer Xcode/Swift (já vem no Xcode Command Line Tools) — sem precisar abrir o Xcode, tudo por linha de comando:
-
-```bash
-cd macos
-./Scripts/build-app.sh          # gera dist/ConectorVPN.app + dist/ConectorVPN-<versão>.dmg
-SKIP_DMG=1 ./Scripts/build-app.sh   # só o .app, pula o .dmg (mais rápido para iterar)
-```
-
-O script compila em modo release, monta a estrutura do `.app` (`Contents/MacOS`, `Contents/Resources`, `Info.plist`), gera o ícone `.icns` a partir do SVG já usado no Linux (renderizado direto em cada resolução, sem upscaling), assina ad-hoc (`codesign --sign -`) e empacota o `.dmg` via `hdiutil` (com atalho para `/Applications`, para instalar arrastando).
-
-## Desenvolvimento (macOS)
-
-```bash
-cd macos
-swift test                       # 71 testes: núcleo puro + integração real contra tests/fake_mgmt_server.py
-swift run ConectorVPN --simulado # app de verdade, com um OpenVPN falso no lugar do real (sem root/VPN)
-```
-
-O modo `--simulado` reaproveita **o mesmo** `tests/fake_mgmt_server.py` usado pelos testes automatizados (script Python que fala o protocolo de gerenciamento por socket — ele não sabe nem importa em que linguagem está o cliente do outro lado). `CONECTOR_VPN_CENARIO=crv1` (ou `auth_fail`, `private_key`, `cr_text`, `drop`) troca o cenário, igual no Linux.
-
-Arquitetura, em resumo: `Sources/ConectorVPNCore/` é o núcleo puro (protocolo, perfis, config, Keychain, elevação de privilégio) — testável por `swift test` sem nenhuma dependência de UI. `Sources/ConectorVPN/` é a camada SwiftUI (`AppModel` observa o `VPNManager` e faz o marshalling de eventos das threads de fundo para a main actor, o mesmo papel que `GLib.idle_add` cumpre no lado GTK).
-
-## Ressalvas conhecidas (macOS)
-
-- **Pede autenticação a cada conexão**: sem conta Apple Developer paga não dá para instalar um helper privilegiado assinado, então não existe (ainda) um equivalente ao `permitir-sem-senha.sh` do Linux nesta versão.
-- **Sem notarização**: o `.dmg`/`.app` são assinados só localmente (ad-hoc). O Gatekeeper vai barrar a abertura direta na primeira vez — use clique-direito → Abrir.
-- **`brew install openvpn`** é passo manual do usuário; o app verifica e avisa, mas nunca instala nada sozinho.
-- Mesma ressalva de DNS da versão Linux: o OpenVPN "puro" não aplica automaticamente o DNS enviado pelo servidor.
+- **Linux**: `sudo apt install ./conector-vpn_0.1.1_all.deb` — veja `debian/`, `build-deb.sh` e `scripts/` na raiz do repositório.
+- **macOS**: veja o diretório `macos/` e o README da branch `macOS` para instruções de build/instalação.
 
 ## Licença
 
