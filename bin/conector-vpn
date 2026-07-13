@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Lançador do Conector VPN instalado pelo pacote .deb."""
+
+import sys
+
+sys.path.insert(0, "/usr/share/conector-vpn")
+
+from conector_vpn.main import main  # noqa: E402
+
+sys.exit(main())

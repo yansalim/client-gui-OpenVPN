@@ -1,0 +1,29 @@
+Source: conector-vpn
+Section: net
+Priority: optional
+Maintainer: Yan Salim <yansalim@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.0
+Rules-Requires-Root: no
+Homepage: https://github.com/yansalim/client-gui-OpenVPN
+
+Package: conector-vpn
+Architecture: all
+Depends: ${misc:Depends},
+ python3 (>= 3.10),
+ python3-gi (>= 3.42),
+ gir1.2-gtk-4.0,
+ gir1.2-adw-1 (>= 1.1),
+ gir1.2-secret-1,
+ openvpn (>= 2.5),
+ pkexec | policykit-1,
+ polkitd | policykit-1
+Recommends: gnome-keyring
+Description: Cliente gráfico OpenVPN com suporte a 2FA
+ Interface gráfica (GTK4/libadwaita) para conexões OpenVPN com
+ autenticação em duas etapas (2FA). Permite selecionar ou arrastar o
+ arquivo .ovpn, informar usuário e senha e responder desafios 2FA
+ (estático SCRV1, dinâmico CRV1 e CR_TEXT) em uma janela dedicada.
+ .
+ O OpenVPN é executado como root via pkexec (polkit) e controlado pela
+ interface de gerenciamento; a GUI roda como usuário comum.
