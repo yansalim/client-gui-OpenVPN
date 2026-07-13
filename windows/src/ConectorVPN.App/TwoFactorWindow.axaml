@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ConectorVPN.App.TwoFactorWindow"
+        Title="Verificação em duas etapas"
+        Width="340" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="16">
+        <TextBlock Name="ChallengeText" TextWrapping="Wrap" HorizontalAlignment="Center"
+                   Text="Digite o código de verificação (2FA)."/>
+        <TextBox Name="OtpBox" PlaceholderText="Código" KeyDown="OnOtpKeyDown"/>
+        <Grid ColumnDefinitions="*,Auto">
+            <Button Grid.Column="0" Content="Cancelar" Click="OnCancel"/>
+            <Button Grid.Column="1" Content="Enviar" Click="OnSubmit" Classes="accent"/>
+        </Grid>
+    </StackPanel>
+</Window>
