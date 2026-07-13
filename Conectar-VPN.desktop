@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Name=Conectar VPN
+Comment=Conecta à VPN
+Exec=/caminho/arquivo.sh
+Icon=network-vpn
+Terminal=false
+Type=Application
+Categories=Network;
